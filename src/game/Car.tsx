@@ -9,7 +9,9 @@ import {
   CAR_MAX_SPEED,
   CAR_TURN_SPEED,
 } from './CarController'
+import { CarModel } from './CarModel'
 import { useApp } from '../context/AppContext'
+import { useAuth } from '../auth/AuthContext'
 
 export function Car() {
   const groupRef = useRef<Group>(null)
@@ -17,6 +19,10 @@ export function Car() {
   const yawRef = useRef(0)
   const wheelRefs = useRef<Array<import('three').Mesh | null>>([])
   const { carPosition, carYaw, carSpeed } = useApp()
+  const { session } = useAuth()
+
+  const color = session?.carColor ?? '#dc2626'
+  const plate = session?.userId ?? 'U-LOCAL'
 
   useEffect(() => attachCarKeyboard(), [])
 
@@ -65,35 +71,9 @@ export function Car() {
     }
   })
 
-  const wheel = (x: number, z: number, i: number) => (
-    <mesh
-      key={i}
-      ref={(el) => {
-        wheelRefs.current[i] = el
-      }}
-      position={[x, 0.28, z]}
-      rotation={[0, 0, Math.PI / 2]}
-      castShadow
-    >
-      <cylinderGeometry args={[0.32, 0.32, 0.22, 12]} />
-      <meshStandardMaterial color="#1e293b" />
-    </mesh>
-  )
-
   return (
     <group ref={groupRef} position={[0, 0.35, 15]}>
-      <mesh castShadow position={[0, 0.35, 0]}>
-        <boxGeometry args={[1.6, 0.55, 2.8]} />
-        <meshStandardMaterial color="#dc2626" metalness={0.3} roughness={0.4} />
-      </mesh>
-      <mesh castShadow position={[0, 0.72, -0.35]}>
-        <boxGeometry args={[1.35, 0.45, 1.4]} />
-        <meshStandardMaterial color="#991b1b" />
-      </mesh>
-      {wheel(-0.75, 0.9, 0)}
-      {wheel(0.75, 0.9, 1)}
-      {wheel(-0.75, -0.9, 2)}
-      {wheel(0.75, -0.9, 3)}
+      <CarModel color={color} licensePlate={plate} />
     </group>
   )
 }

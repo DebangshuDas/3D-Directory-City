@@ -2,11 +2,15 @@ import { Sky, Text } from '@react-three/drei'
 import { RoadNetwork } from './RoadNetwork'
 import { BuildingMesh } from './BuildingMesh'
 import { Car } from './Car'
+import { OtherCar } from './OtherCar'
+import { ProximityLabels } from './ProximityLabels'
 import { FollowCamera } from './FollowCamera'
 import { useApp } from '../context/AppContext'
+import { useMultiplayer } from '../multiplayer/MultiplayerContext'
 
 export function World() {
   const { buildings } = useApp()
+  const { remotePlayers } = useMultiplayer()
 
   return (
     <>
@@ -65,6 +69,10 @@ export function World() {
       ))}
 
       <Car />
+      {remotePlayers.map((p) => (
+        <OtherCar key={p.userId} player={p} />
+      ))}
+      <ProximityLabels />
       <FollowCamera />
     </>
   )

@@ -14,6 +14,7 @@ import {
   verifyPermission,
 } from '../fs/FileSystemService'
 import { loadRootHandle, saveRootHandle, clearRootHandle } from '../fs/handleStore'
+import { loadSession } from '../auth/sessionStore'
 import {
   findNearestBuilding,
   PROXIMITY_SPEED_EPS,
@@ -109,6 +110,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     ;(async () => {
       try {
+        if (!loadSession()) {
+          if (!cancelled) setLoading(false)
+          return
+        }
         const stored = await loadRootHandle()
         if (cancelled) return
         if (stored) {

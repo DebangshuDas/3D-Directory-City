@@ -1,8 +1,11 @@
 import { AppProvider, useApp } from './context/AppContext'
+import { AuthProvider, useAuth } from './auth/AuthContext'
+import { MultiplayerProvider } from './multiplayer/MultiplayerContext'
 import { GameCanvas } from './game/GameCanvas'
 import { RootPicker, HudBar } from './ui/RootPicker'
 import { BuildingModal } from './ui/BuildingModal'
 import { BrowserBanner } from './ui/BrowserBanner'
+import { LoginScreen } from './ui/LoginScreen'
 
 function ErrorToast() {
   const { error, setError } = useApp()
@@ -21,16 +24,30 @@ function ErrorToast() {
   )
 }
 
-function AppContent() {
+function GameLayer() {
   const { rootHandle } = useApp()
+  const { session, roomCode } = useAuth()
+
+  if (!session || !rootHandle || !roomCode) return null
+
+  return (
+    <MultiplayerProvider>
+      <GameCanvas />
+      <HudBar />
+      <BuildingModal />
+    </MultiplayerProvider>
+  )
+}
+
+function AppContent() {
+  const { session } = useAuth()
 
   return (
     <div className="relative h-full w-full">
       <BrowserBanner />
-      <RootPicker />
-      {rootHandle && <GameCanvas />}
-      <HudBar />
-      <BuildingModal />
+      {!session && <LoginScreen />}
+      {session && <RootPicker />}
+      <GameLayer />
       <ErrorToast />
     </div>
   )
@@ -38,8 +55,10 @@ function AppContent() {
 
 export default function App() {
   return (
-    <AppProvider>
-      <AppContent />
-    </AppProvider>
+    <AuthProvider>
+      <AppProvider>
+        <AppContent />
+      </AppProvider>
+    </AuthProvider>
   )
 }
