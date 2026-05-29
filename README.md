@@ -70,6 +70,8 @@ Copy [`.env.example`](.env.example) to `.env` for local overrides:
 |----------|---------|-------------|
 | `PORT` | `3001` | Multiplayer server port |
 | `CORS_ORIGIN` | `http://localhost:5173` | Allowed client origin |
+| `SUPABASE_URL` | _(empty)_ | Supabase project URL for DB-backed persistence |
+| `SUPABASE_SERVICE_ROLE_KEY` | _(empty)_ | Supabase service role key for server database access |
 | `VITE_API_URL` | _(empty — uses proxy)_ | API base URL in production |
 | `VITE_WS_URL` | _(empty — same origin)_ | WebSocket URL in production |
 

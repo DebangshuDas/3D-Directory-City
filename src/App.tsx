@@ -6,6 +6,7 @@ import { RootPicker, HudBar } from './ui/RootPicker'
 import { BuildingModal } from './ui/BuildingModal'
 import { BrowserBanner } from './ui/BrowserBanner'
 import { LoginScreen } from './ui/LoginScreen'
+import { RequestDialog } from './ui/RequestDialog'
 
 function ErrorToast() {
   const { error, setError } = useApp()
@@ -47,6 +48,7 @@ function AppContent() {
       <BrowserBanner />
       {!session && <LoginScreen />}
       {session && <RootPicker />}
+      {session && session.token ? <RequestDialog token={session.token} session={session} /> : null}
       <GameLayer />
       <ErrorToast />
     </div>

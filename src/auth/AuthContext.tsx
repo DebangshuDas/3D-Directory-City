@@ -2,10 +2,12 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from 'react'
 import type { UserSession } from '../auth/types'
+import { fetchMe } from '../api/client'
 import {
   clearRoomCode,
   clearSession,
@@ -32,6 +34,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [roomCode, setRoomCodeState] = useState<string | null>(() =>
     loadRoomCode(),
   )
+
+  useEffect(() => {
+    if (!session?.token) return
+
+    let active = true
+    fetchMe(session.token)
+      .then((freshSession) => {
+        if (!active) return
+        setSessionState(freshSession)
+      })
+      .catch(() => {
+        if (!active) return
+        clearSession()
+        clearRoomCode()
+        setSessionState(null)
+        setRoomCodeState(null)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [session?.token])
 
   const setSession = useCallback((s: UserSession) => {
     saveSession(s)

@@ -1,8 +1,12 @@
+export type UserRole = 'superadmin' | 'admin' | 'public'
+
 export interface UserSession {
   userId: string
   fullName: string
   token: string
   carColor: string
+  role: UserRole
+  assignedBuildingId: string | null
 }
 
 export interface CarState {

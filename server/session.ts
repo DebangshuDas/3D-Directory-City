@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import type { UserSession } from './types.js'
+import type { UserRole, UserSession } from './types.js'
+import { db, hasDatabase } from './db.js'
 
 const sessions = new Map<string, UserSession>()
 const rateLimits = new Map<string, { count: number; resetAt: number }>()
@@ -62,23 +63,77 @@ export function checkRateLimit(ip: string): boolean {
   return true
 }
 
-export function createSession(fullName: string): UserSession {
+function normalizeSession(row: any): UserSession {
+  return {
+    userId: row.id,
+    fullName: row.full_name,
+    token: row.token,
+    carColor: row.car_color,
+    role: row.role as UserRole,
+    assignedBuildingId: row.assigned_building_id ?? null,
+  }
+}
+
+export async function createSession(fullName: string): Promise<UserSession> {
   const trimmed = fullName.trim()
   if (!trimmed || trimmed.length > 64) {
     throw new Error('Full name must be 1–64 characters.')
   }
+
   const userId = generateUserId()
   const session: UserSession = {
     userId,
     fullName: trimmed,
     token: randomUUID(),
     carColor: carColorFromUserId(userId),
+    role: 'public',
+    assignedBuildingId: null,
   }
+
+  if (hasDatabase && db) {
+    const countResult = await db
+      .from('users')
+      .select('id', { count: 'exact', head: true })
+    if (!countResult.error && countResult.count === 0) {
+      session.role = 'superadmin'
+    }
+
+    const { data, error } = await db
+      .from('users')
+      .insert({
+        id: session.userId,
+        full_name: session.fullName,
+        token: session.token,
+        role: session.role,
+        car_color: session.carColor,
+      })
+      .select('id, full_name, token, car_color, role, assigned_building_id')
+      .single()
+
+    if (error) {
+      console.warn('Supabase session insertion failed:', error.message)
+    } else if (data) {
+      return normalizeSession(data)
+    }
+  }
+
   sessions.set(session.token, session)
   return session
 }
 
-export function getSession(token: string): UserSession | undefined {
+export async function getSession(token: string): Promise<UserSession | undefined> {
+  if (hasDatabase && db) {
+    const { data, error } = await db
+      .from('users')
+      .select('id, full_name, token, car_color, role, assigned_building_id')
+      .eq('token', token)
+      .single()
+
+    if (!error && data) {
+      return normalizeSession(data)
+    }
+  }
+
   return sessions.get(token)
 }
 
