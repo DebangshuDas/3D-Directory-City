@@ -10,6 +10,7 @@ interface FloorBlockProps {
   index: number
   onUpload: (floor: FloorMeta, files: FileList) => void
   uploading: boolean
+  canManage: boolean
 }
 
 const FLOOR_COLORS = [
@@ -26,6 +27,7 @@ export function FloorBlock({
   index,
   onUpload,
   uploading,
+  canManage,
 }: FloorBlockProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const color = FLOOR_COLORS[index % FLOOR_COLORS.length]
@@ -37,15 +39,21 @@ export function FloorBlock({
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="truncate text-sm font-bold text-white">{floor.name}</h3>
-        <button
-          type="button"
-          disabled={uploading}
-          onClick={() => inputRef.current?.click()}
-          className="flex shrink-0 items-center gap-1 rounded-md bg-white/20 px-2 py-1 text-xs text-white hover:bg-white/30 disabled:opacity-50"
-        >
-          <Upload className="h-3.5 w-3.5" />
-          Upload
-        </button>
+        {canManage ? (
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => inputRef.current?.click()}
+            className="flex shrink-0 items-center gap-1 rounded-md bg-white/20 px-2 py-1 text-xs text-white hover:bg-white/30 disabled:opacity-50"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Upload
+          </button>
+        ) : (
+          <span className="rounded-md bg-white/10 px-2 py-1 text-xs text-white/70">
+            View only
+          </span>
+        )}
         <input
           ref={inputRef}
           type="file"

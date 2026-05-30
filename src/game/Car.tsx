@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Group, MathUtils } from 'three'
 import {
@@ -13,6 +13,26 @@ import { CarModel } from './CarModel'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../auth/AuthContext'
 
+const CAR_SPAWN_POINTS: Array<[number, number, number]> = [
+  [0, 0.35, 15],
+  [4, 0.35, 15],
+  [-4, 0.35, 15],
+  [0, 0.35, 11],
+  [4, 0.35, 11],
+  [-4, 0.35, 11],
+  [0, 0.35, 19],
+  [4, 0.35, 19],
+  [-4, 0.35, 19],
+]
+
+function getInitialCarPosition(userId: string): [number, number, number] {
+  let hash = 0
+  for (const char of userId) {
+    hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  }
+  return CAR_SPAWN_POINTS[hash % CAR_SPAWN_POINTS.length]
+}
+
 export function Car() {
   const groupRef = useRef<Group>(null)
   const speedRef = useRef(0)
@@ -24,6 +44,16 @@ export function Car() {
   const color = session?.carColor ?? '#dc2626'
   const plate = session?.userId ?? 'U-LOCAL'
   const role = session?.role ?? 'public'
+  const startPosition = useMemo(
+    () => getInitialCarPosition(session?.userId ?? 'U-LOCAL'),
+    [session?.userId],
+  )
+
+  useEffect(() => {
+    carPosition.current = startPosition
+    carYaw.current = 0
+    carSpeed.current = 0
+  }, [startPosition, carPosition, carYaw, carSpeed])
 
   useEffect(() => attachCarKeyboard(), [])
 
@@ -73,7 +103,10 @@ export function Car() {
   })
 
   return (
-    <group ref={groupRef} position={[0, 0.35, 15]}>
+    <group
+      ref={groupRef}
+      position={[startPosition[0], startPosition[1], startPosition[2]]}
+    >
       <CarModel color={color} licensePlate={plate} role={role} />
     </group>
   )

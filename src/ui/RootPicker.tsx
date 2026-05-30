@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Copy, FolderOpen, LogOut, RefreshCw, Plus, Users } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../auth/AuthContext'
@@ -16,11 +16,20 @@ export function RootPicker() {
   const { rootHandle, setRoot, setError, loading } = useApp()
   const { session, setRoomCode, roomCode } = useAuth()
   const [busy, setBusy] = useState(false)
-  const [mode, setMode] = useState<Mode>('create')
+  const [mode, setMode] = useState<Mode>(() =>
+    session?.role === 'superadmin' ? 'create' : 'join',
+  )
   const [joinCode, setJoinCode] = useState('')
   const [pendingRoomCode, setPendingRoomCode] = useState<string | null>(null)
+  const isSuperadmin = session?.role === 'superadmin'
 
-  if (!session || (rootHandle && roomCode)) return null
+  useEffect(() => {
+    if (!isSuperadmin) {
+      setMode('join')
+    }
+  }, [isSuperadmin])
+
+  if (!session || (roomCode && (rootHandle || session?.role !== 'superadmin'))) return null
 
   const pickAndCreate = async () => {
     if (!session) return
@@ -60,6 +69,23 @@ export function RootPicker() {
     }
   }
 
+  const joinDirect = async () => {
+    if (!session || !joinCode.trim()) return
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await joinRoomApi(session.token, joinCode.trim())
+      setRoomCode(result.roomCode)
+      setPendingRoomCode(result.roomCode)
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') {
+        setError((e as Error).message)
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-900/85 backdrop-blur-sm">
       <div className="modal-enter max-w-md rounded-2xl border border-slate-600 bg-slate-800 p-8 shadow-2xl">
@@ -71,28 +97,36 @@ export function RootPicker() {
         </h1>
 
         <div className="mb-6 flex rounded-xl bg-slate-900 p-1">
-          <button
-            type="button"
-            onClick={() => setMode('create')}
-            className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${
-              mode === 'create'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Create city
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('join')}
-            className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${
-              mode === 'join'
-                ? 'bg-blue-600 text-white'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            Join city
-          </button>
+          {isSuperadmin ? (
+            <>
+              <button
+                type="button"
+                onClick={() => setMode('create')}
+                className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${
+                  mode === 'create'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Create city
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('join')}
+                className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${
+                  mode === 'join'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                Join city
+              </button>
+            </>
+          ) : (
+            <div className="flex-1 rounded-lg bg-blue-600 py-2 text-center text-sm font-medium text-white">
+              Join city
+            </div>
+          )}
         </div>
 
         {mode === 'create' ? (
@@ -119,8 +153,9 @@ export function RootPicker() {
         ) : (
           <>
             <p className="mb-4 text-center text-sm text-slate-300">
-              Enter the room code from a friend, then pick your local city
-              folder.
+              {isSuperadmin
+                ? 'Enter the room code from a friend and pick the shared folder to join.'
+                : 'Enter the room code to join the shared city.'}
             </p>
             <input
               type="text"
@@ -132,12 +167,17 @@ export function RootPicker() {
             />
             <button
               type="button"
-              disabled={busy || loading || joinCode.trim().length < 6 || !isFileSystemAccessSupported()}
-              onClick={() => void joinAndPick()}
+              disabled={
+                busy ||
+                loading ||
+                joinCode.trim().length < 6 ||
+                (isSuperadmin && !isFileSystemAccessSupported())
+              }
+              onClick={() => void (isSuperadmin ? joinAndPick() : joinDirect())}
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
             >
               <Users className="h-5 w-5" />
-              {busy ? 'Joining…' : 'Join room & pick folder'}
+              {busy ? 'Joining…' : isSuperadmin ? 'Join room & pick folder' : 'Join room'}
             </button>
           </>
         )}
@@ -160,9 +200,10 @@ export function HudBar() {
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  if (!rootHandle || !session) return null
+  if (!session) return null
 
   const addBuilding = async () => {
+    if (session?.role !== 'superadmin' || !rootHandle) return
     const name = window.prompt('New building (folder) name:')
     if (!name) return
     setBusy(true)
@@ -212,7 +253,7 @@ export function HudBar() {
           {connected ? `${remotePlayers.length} other driver(s) nearby` : 'Connecting…'}
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          {rootHandle.name} · {buildings.length} building(s)
+          {rootHandle?.name ?? 'Shared room'} · {buildings.length} building(s)
         </p>
         <p className="mt-1 text-xs text-slate-500">
           Arrow keys — drive · Stop near cars/buildings for names
@@ -228,15 +269,17 @@ export function HudBar() {
           <RefreshCw className="h-3.5 w-3.5" />
           Refresh
         </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void addBuilding()}
-          className="flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs text-white hover:bg-emerald-600"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Add building
-        </button>
+        {session?.role === 'superadmin' ? (
+          <button
+            type="button"
+            disabled={busy || !rootHandle}
+            onClick={() => void addBuilding()}
+            className="flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs text-white hover:bg-emerald-600 disabled:opacity-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Add building
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={() => void clearRoot()}

@@ -108,6 +108,10 @@ app.post('/api/rooms', async (req, res) => {
     res.status(401).json({ error: 'Invalid session token.' })
     return
   }
+  if (session.role !== 'superadmin') {
+    res.status(403).json({ error: 'Only superadmin can create rooms.' })
+    return
+  }
   const roomCode = roomManager.createRoom(
     session.token,
     session.userId,

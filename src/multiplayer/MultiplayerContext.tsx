@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import { useAuth } from '../auth/AuthContext'
-import type { CarState, RemotePlayer } from '../auth/types'
+import type { CarState, RemotePlayer, UserRole } from '../auth/types'
 import { useApp } from '../context/AppContext'
 
 const WS_URL = import.meta.env.VITE_WS_URL ?? undefined
@@ -46,7 +46,7 @@ export function MultiplayerProvider({ children }: { children: ReactNode }) {
   const socketRef = useRef<Socket | null>(null)
 
   useEffect(() => {
-    if (!session || !roomCode || !rootHandle) {
+    if (!session || !roomCode) {
       setRemotePlayers([])
       setConnected(false)
       return
@@ -119,7 +119,7 @@ export function MultiplayerProvider({ children }: { children: ReactNode }) {
   }, [session, roomCode, rootHandle])
 
   useEffect(() => {
-    if (!session || !roomCode || !rootHandle) return
+    if (!session || !roomCode) return
 
     const interval = setInterval(() => {
       const socket = socketRef.current

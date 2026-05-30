@@ -1,7 +1,26 @@
 import { generateRoomCode, validateRoomCode } from './session.js'
 import type { CarState, Player, PublicPlayer, Room, UserRole } from './types.js'
 
-const DEFAULT_CAR: CarState = { x: 0, y: 0.35, z: 15, yaw: 0, speed: 0 }
+const SPAWN_POINTS: Array<[number, number, number]> = [
+  [0, 0.35, 15],
+  [4, 0.35, 15],
+  [-4, 0.35, 15],
+  [0, 0.35, 11],
+  [4, 0.35, 11],
+  [-4, 0.35, 11],
+  [0, 0.35, 19],
+  [4, 0.35, 19],
+  [-4, 0.35, 19],
+]
+
+function getInitialCarState(userId: string): CarState {
+  let hash = 0
+  for (const char of userId) {
+    hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  }
+  const [x, y, z] = SPAWN_POINTS[hash % SPAWN_POINTS.length]
+  return { x, y, z, yaw: 0, speed: 0 }
+}
 
 export class RoomManager {
   private rooms = new Map<string, Room>()
@@ -58,6 +77,7 @@ export class RoomManager {
       player.fullName = fullName
       player.carColor = carColor
       player.role = role
+      player.roomCode = normalized
       this.tokenToPlayer.set(token, player)
     }
 
@@ -144,7 +164,7 @@ export class RoomManager {
       carColor,
       token,
       socketId: null,
-      car: { ...DEFAULT_CAR },
+      car: getInitialCarState(userId),
       roomCode,
       role,
     }

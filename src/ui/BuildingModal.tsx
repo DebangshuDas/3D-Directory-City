@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { X, Plus } from 'lucide-react'
 import { useApp, useActiveBuilding } from '../context/AppContext'
+import { useAuth } from '../auth/AuthContext'
 import {
   listFloors,
   listRooms,
@@ -13,6 +14,7 @@ import { FloorStack } from './FloorStack'
 
 export function BuildingModal() {
   const { modalOpen, closeModal, setError } = useApp()
+  const { session } = useAuth()
   const building = useActiveBuilding()
   const [floors, setFloors] = useState<FloorMeta[]>([])
   const [roomsByFloor, setRoomsByFloor] = useState<Record<string, RoomMeta[]>>({})
@@ -52,8 +54,10 @@ export function BuildingModal() {
     })
   }, [modalOpen, loadData])
 
+  const canManage = session?.role === 'superadmin' || session?.role === 'admin'
+
   const handleAddFloor = async () => {
-    if (!building) return
+    if (!building || !canManage) return
     const name = window.prompt('New floor (subfolder) name:')
     if (!name) return
     try {
@@ -65,6 +69,7 @@ export function BuildingModal() {
   }
 
   const handleUpload = async (floor: FloorMeta, fileList: FileList) => {
+    if (!canManage) return
     setUploading(true)
     try {
       await uploadFiles(floor.handle, Array.from(fileList))
@@ -130,6 +135,7 @@ export function BuildingModal() {
               roomsByFloor={roomsByFloor}
               onUpload={(f, files) => void handleUpload(f, files)}
               uploading={uploading}
+              canManage={canManage}
             />
           )}
         </div>
@@ -137,11 +143,16 @@ export function BuildingModal() {
         <footer className="border-t border-slate-700 px-5 py-4">
           <button
             type="button"
+            disabled={!canManage}
             onClick={() => void handleAddFloor()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 font-semibold text-white hover:bg-emerald-500"
+            className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 font-semibold text-white ${
+              canManage
+                ? 'bg-emerald-600 hover:bg-emerald-500'
+                : 'bg-slate-600 cursor-not-allowed'
+            }`}
           >
             <Plus className="h-5 w-5" />
-            Add Floor
+            {canManage ? 'Add Floor' : 'View only'}
           </button>
         </footer>
       </div>

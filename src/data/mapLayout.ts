@@ -47,6 +47,14 @@ export const ROAD_SEGMENTS: RoadSegment[] = [
   segment('se', 'east'),
   segment('sw', 'south'),
   segment('sw', 'west'),
+  segment('east', 'se'),
+  segment('se', 'south'),
+  segment('south', 'sw'),
+  segment('sw', 'west'),
+  segment('west', 'nw'),
+  segment('nw', 'north'),
+  segment('north', 'ne'),
+  segment('ne', 'east'),
 ]
 
 /** Building slots offset from road nodes */

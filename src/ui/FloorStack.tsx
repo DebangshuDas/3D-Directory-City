@@ -7,6 +7,7 @@ interface FloorStackProps {
   roomsByFloor: Record<string, RoomMeta[]>
   onUpload: (floor: FloorMeta, files: FileList) => void
   uploading: boolean
+  canManage: boolean
 }
 
 export function FloorStack({
@@ -14,6 +15,7 @@ export function FloorStack({
   roomsByFloor,
   onUpload,
   uploading,
+  canManage,
 }: FloorStackProps) {
   return (
     <div className="flex flex-col items-center gap-0">
@@ -35,6 +37,7 @@ export function FloorStack({
               index={i}
               onUpload={onUpload}
               uploading={uploading}
+              canManage={canManage}
             />
           ))
         )}

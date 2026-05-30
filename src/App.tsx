@@ -26,10 +26,9 @@ function ErrorToast() {
 }
 
 function GameLayer() {
-  const { rootHandle } = useApp()
   const { session, roomCode } = useAuth()
 
-  if (!session || !rootHandle || !roomCode) return null
+  if (!session || !roomCode) return null
 
   return (
     <MultiplayerProvider>
