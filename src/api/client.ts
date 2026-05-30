@@ -17,6 +17,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 
 export interface SessionResponse {
   userId: string
+  username: string
   fullName: string
   token: string
   carColor: string
@@ -24,10 +25,24 @@ export interface SessionResponse {
   assignedBuildingId: string | null
 }
 
-export function createSession(fullName: string): Promise<SessionResponse> {
+export function login(
+  username: string,
+  password: string,
+): Promise<SessionResponse> {
   return apiFetch('/api/session', {
     method: 'POST',
-    body: JSON.stringify({ fullName }),
+    body: JSON.stringify({ username, password }),
+  })
+}
+
+export function register(
+  username: string,
+  password: string,
+  fullName: string,
+): Promise<SessionResponse> {
+  return apiFetch('/api/register', {
+    method: 'POST',
+    body: JSON.stringify({ username, password, fullName }),
   })
 }
 

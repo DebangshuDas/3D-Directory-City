@@ -7,7 +7,8 @@ import { CORS_ORIGIN, PORT } from './config.js'
 import { roomManager } from './RoomManager.js'
 import {
   checkRateLimit,
-  createSession,
+  loginUser,
+  registerUser,
   getSession,
 } from './session.js'
 import {
@@ -33,22 +34,66 @@ app.get('/health', (_req, res) => {
   res.json({ ok: true })
 })
 
+app.post('/api/register', async (req, res) => {
+  const ip = req.ip ?? 'unknown'
+  if (!checkRateLimit(ip)) {
+    res.status(429).json({ error: 'Too many requests. Try again later.' })
+    return
+  }
+
+  const { username, password, fullName } = req.body as {
+    username?: string
+    password?: string
+    fullName?: string
+  }
+
+  if (
+    !username ||
+    typeof username !== 'string' ||
+    !password ||
+    typeof password !== 'string' ||
+    !fullName ||
+    typeof fullName !== 'string'
+  ) {
+    res.status(400).json({ error: 'username, password, and fullName are required.' })
+    return
+  }
+
+  try {
+    const session = await registerUser(username, fullName, password)
+    res.json(session)
+  } catch (e) {
+    res.status(400).json({ error: (e as Error).message })
+  }
+})
+
 app.post('/api/session', async (req, res) => {
   const ip = req.ip ?? 'unknown'
   if (!checkRateLimit(ip)) {
     res.status(429).json({ error: 'Too many requests. Try again later.' })
     return
   }
-  const { fullName } = req.body as { fullName?: string }
-  if (!fullName || typeof fullName !== 'string') {
-    res.status(400).json({ error: 'fullName is required.' })
+
+  const { username, password } = req.body as {
+    username?: string
+    password?: string
+  }
+
+  if (
+    !username ||
+    typeof username !== 'string' ||
+    !password ||
+    typeof password !== 'string'
+  ) {
+    res.status(400).json({ error: 'username and password are required.' })
     return
   }
+
   try {
-    const session = await createSession(fullName)
+    const session = await loginUser(username, password)
     res.json(session)
   } catch (e) {
-    res.status(400).json({ error: (e as Error).message })
+    res.status(401).json({ error: (e as Error).message })
   }
 })
 
@@ -68,6 +113,7 @@ app.post('/api/rooms', async (req, res) => {
     session.userId,
     session.fullName,
     session.carColor,
+    session.role,
   )
   res.json({ roomCode })
 })
@@ -89,6 +135,7 @@ app.post('/api/rooms/join', async (req, res) => {
       session.userId,
       session.fullName,
       session.carColor,
+      session.role,
       roomCode,
     )
     res.json(result)
@@ -357,6 +404,7 @@ io.on('connection', async (socket) => {
         session.userId,
         session.fullName,
         session.carColor,
+        session.role,
         normalized,
       )
       roomManager.attachSocket(token, socket.id)

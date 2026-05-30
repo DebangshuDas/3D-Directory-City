@@ -2,6 +2,7 @@ export type UserRole = 'superadmin' | 'admin' | 'public'
 
 export interface UserSession {
   userId: string
+  username: string
   fullName: string
   token: string
   carColor: string
@@ -23,4 +24,5 @@ export interface RemotePlayer {
   carColor: string
   car: CarState
   targetCar: CarState
+  role: UserRole
 }

@@ -26,6 +26,7 @@ function toRemotePlayer(p: {
   fullName: string
   carColor: string
   car: CarState
+  role: UserRole
 }): RemotePlayer {
   return {
     userId: p.userId,
@@ -33,6 +34,7 @@ function toRemotePlayer(p: {
     carColor: p.carColor,
     car: { ...p.car },
     targetCar: { ...p.car },
+    role: p.role,
   }
 }
 

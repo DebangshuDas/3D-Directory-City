@@ -4,7 +4,9 @@ create extension if not exists pgcrypto;
 
 create table users (
   id text primary key,
+  username text not null unique,
   full_name text not null,
+  password_hash text not null,
   token text not null unique,
   role text not null check (role in ('superadmin', 'admin', 'public')),
   car_color text not null,

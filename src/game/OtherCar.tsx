@@ -38,6 +38,7 @@ export function OtherCar({ player }: OtherCarProps) {
       <CarModel
         color={player.carColor}
         licensePlate={player.userId}
+        role={player.role}
       />
     </group>
   )

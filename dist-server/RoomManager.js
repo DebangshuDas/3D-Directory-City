@@ -3,7 +3,7 @@ const DEFAULT_CAR = { x: 0, y: 0.35, z: 15, yaw: 0, speed: 0 };
 export class RoomManager {
     rooms = new Map();
     tokenToPlayer = new Map();
-    createRoom(token, userId, fullName, carColor) {
+    createRoom(token, userId, fullName, carColor, role) {
         const existing = this.tokenToPlayer.get(token);
         if (existing?.roomCode) {
             return existing.roomCode;
@@ -13,13 +13,13 @@ export class RoomManager {
             code = generateRoomCode();
         }
         const room = { code, players: new Map() };
-        const player = this.makePlayer(token, userId, fullName, carColor, code);
+        const player = this.makePlayer(token, userId, fullName, carColor, role, code);
         room.players.set(userId, player);
         this.rooms.set(code, room);
         this.tokenToPlayer.set(token, player);
         return code;
     }
-    joinRoom(token, userId, fullName, carColor, roomCode) {
+    joinRoom(token, userId, fullName, carColor, role, roomCode) {
         const normalized = roomCode.toUpperCase().trim();
         if (!validateRoomCode(normalized)) {
             throw new Error('Invalid room code format.');
@@ -34,7 +34,7 @@ export class RoomManager {
         }
         let player = room.players.get(userId);
         if (!player) {
-            player = this.makePlayer(token, userId, fullName, carColor, normalized);
+            player = this.makePlayer(token, userId, fullName, carColor, role, normalized);
             room.players.set(userId, player);
             this.tokenToPlayer.set(token, player);
         }
@@ -42,6 +42,7 @@ export class RoomManager {
             player.token = token;
             player.fullName = fullName;
             player.carColor = carColor;
+            player.role = role;
             this.tokenToPlayer.set(token, player);
         }
         return { roomCode: normalized, playerCount: room.players.size };
@@ -110,7 +111,7 @@ export class RoomManager {
         }
         this.tokenToPlayer.delete(token);
     }
-    makePlayer(token, userId, fullName, carColor, roomCode) {
+    makePlayer(token, userId, fullName, carColor, role, roomCode) {
         return {
             userId,
             fullName,
@@ -119,6 +120,7 @@ export class RoomManager {
             socketId: null,
             car: { ...DEFAULT_CAR },
             roomCode,
+            role,
         };
     }
 }
@@ -128,6 +130,7 @@ function toPublicPlayer(player) {
         fullName: player.fullName,
         carColor: player.carColor,
         car: { ...player.car },
+        role: player.role,
     };
 }
 export const roomManager = new RoomManager();

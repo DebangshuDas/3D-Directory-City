@@ -23,6 +23,7 @@ export function Car() {
 
   const color = session?.carColor ?? '#dc2626'
   const plate = session?.userId ?? 'U-LOCAL'
+  const role = session?.role ?? 'public'
 
   useEffect(() => attachCarKeyboard(), [])
 
@@ -73,7 +74,7 @@ export function Car() {
 
   return (
     <group ref={groupRef} position={[0, 0.35, 15]}>
-      <CarModel color={color} licensePlate={plate} />
+      <CarModel color={color} licensePlate={plate} role={role} />
     </group>
   )
 }

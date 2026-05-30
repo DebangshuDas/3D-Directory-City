@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { CORS_ORIGIN, PORT } from './config.js';
 import { roomManager } from './RoomManager.js';
-import { checkRateLimit, createSession, getSession, } from './session.js';
+import { checkRateLimit, loginUser, registerUser, getSession, } from './session.js';
 import { assignAdminToBuilding, canManageBuilding, createBuildingRecord, createFloorRecord, createAdminRequest, deleteFloorRecord, getFloorById, getTokenFromRequest, listAdminRequests, listBuildingsWithAdmins, resolveAdminRequest, } from './admin.js';
 const app = express();
 app.use(cors({ origin: CORS_ORIGIN }));
@@ -13,23 +13,50 @@ app.use(express.json());
 app.get('/health', (_req, res) => {
     res.json({ ok: true });
 });
+app.post('/api/register', async (req, res) => {
+    const ip = req.ip ?? 'unknown';
+    if (!checkRateLimit(ip)) {
+        res.status(429).json({ error: 'Too many requests. Try again later.' });
+        return;
+    }
+    const { username, password, fullName } = req.body;
+    if (!username ||
+        typeof username !== 'string' ||
+        !password ||
+        typeof password !== 'string' ||
+        !fullName ||
+        typeof fullName !== 'string') {
+        res.status(400).json({ error: 'username, password, and fullName are required.' });
+        return;
+    }
+    try {
+        const session = await registerUser(username, fullName, password);
+        res.json(session);
+    }
+    catch (e) {
+        res.status(400).json({ error: e.message });
+    }
+});
 app.post('/api/session', async (req, res) => {
     const ip = req.ip ?? 'unknown';
     if (!checkRateLimit(ip)) {
         res.status(429).json({ error: 'Too many requests. Try again later.' });
         return;
     }
-    const { fullName } = req.body;
-    if (!fullName || typeof fullName !== 'string') {
-        res.status(400).json({ error: 'fullName is required.' });
+    const { username, password } = req.body;
+    if (!username ||
+        typeof username !== 'string' ||
+        !password ||
+        typeof password !== 'string') {
+        res.status(400).json({ error: 'username and password are required.' });
         return;
     }
     try {
-        const session = await createSession(fullName);
+        const session = await loginUser(username, password);
         res.json(session);
     }
     catch (e) {
-        res.status(400).json({ error: e.message });
+        res.status(401).json({ error: e.message });
     }
 });
 app.post('/api/rooms', async (req, res) => {
@@ -43,7 +70,7 @@ app.post('/api/rooms', async (req, res) => {
         res.status(401).json({ error: 'Invalid session token.' });
         return;
     }
-    const roomCode = roomManager.createRoom(session.token, session.userId, session.fullName, session.carColor);
+    const roomCode = roomManager.createRoom(session.token, session.userId, session.fullName, session.carColor, session.role);
     res.json({ roomCode });
 });
 app.post('/api/rooms/join', async (req, res) => {
@@ -58,7 +85,7 @@ app.post('/api/rooms/join', async (req, res) => {
         return;
     }
     try {
-        const result = roomManager.joinRoom(session.token, session.userId, session.fullName, session.carColor, roomCode);
+        const result = roomManager.joinRoom(session.token, session.userId, session.fullName, session.carColor, session.role, roomCode);
         res.json(result);
     }
     catch (e) {
@@ -308,7 +335,7 @@ io.on('connection', async (socket) => {
     socket.on('joinRoom', ({ roomCode }) => {
         const normalized = roomCode.toUpperCase().trim();
         try {
-            roomManager.joinRoom(token, session.userId, session.fullName, session.carColor, normalized);
+            roomManager.joinRoom(token, session.userId, session.fullName, session.carColor, session.role, normalized);
             roomManager.attachSocket(token, socket.id);
             socket.join(normalized);
             const players = roomManager.getRoomPlayers(normalized);

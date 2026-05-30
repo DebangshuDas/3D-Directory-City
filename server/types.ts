@@ -2,6 +2,7 @@ export type UserRole = 'superadmin' | 'admin' | 'public'
 
 export interface UserSession {
   userId: string
+  username: string
   fullName: string
   token: string
   carColor: string
@@ -25,6 +26,7 @@ export interface Player {
   socketId: string | null
   car: CarState
   roomCode: string | null
+  role: UserRole
 }
 
 export interface Room {
@@ -37,4 +39,5 @@ export interface PublicPlayer {
   fullName: string
   carColor: string
   car: CarState
+  role: UserRole
 }

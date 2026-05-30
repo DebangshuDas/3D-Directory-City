@@ -77,7 +77,9 @@
 | Name | Type | Constraints |
 |------|------|-------------|
 | `id` | `text` | Primary |
+| `username` | `text` | Unique |
 | `full_name` | `text` |  |
+| `password_hash` | `text` |  |
 | `token` | `text` |  Unique |
 | `role` | `text` |  |
 | `car_color` | `text` |  |

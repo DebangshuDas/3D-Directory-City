@@ -1,5 +1,5 @@
 import { generateRoomCode, validateRoomCode } from './session.js'
-import type { CarState, Player, PublicPlayer, Room } from './types.js'
+import type { CarState, Player, PublicPlayer, Room, UserRole } from './types.js'
 
 const DEFAULT_CAR: CarState = { x: 0, y: 0.35, z: 15, yaw: 0, speed: 0 }
 
@@ -7,7 +7,7 @@ export class RoomManager {
   private rooms = new Map<string, Room>()
   private tokenToPlayer = new Map<string, Player>()
 
-  createRoom(token: string, userId: string, fullName: string, carColor: string): string {
+  createRoom(token: string, userId: string, fullName: string, carColor: string, role: UserRole): string {
     const existing = this.tokenToPlayer.get(token)
     if (existing?.roomCode) {
       return existing.roomCode
@@ -19,7 +19,7 @@ export class RoomManager {
     }
 
     const room: Room = { code, players: new Map() }
-    const player = this.makePlayer(token, userId, fullName, carColor, code)
+    const player = this.makePlayer(token, userId, fullName, carColor, role, code)
     room.players.set(userId, player)
     this.rooms.set(code, room)
     this.tokenToPlayer.set(token, player)
@@ -31,6 +31,7 @@ export class RoomManager {
     userId: string,
     fullName: string,
     carColor: string,
+    role: UserRole,
     roomCode: string,
   ): { roomCode: string; playerCount: number } {
     const normalized = roomCode.toUpperCase().trim()
@@ -49,13 +50,14 @@ export class RoomManager {
 
     let player = room.players.get(userId)
     if (!player) {
-      player = this.makePlayer(token, userId, fullName, carColor, normalized)
+      player = this.makePlayer(token, userId, fullName, carColor, role, normalized)
       room.players.set(userId, player)
       this.tokenToPlayer.set(token, player)
     } else {
       player.token = token
       player.fullName = fullName
       player.carColor = carColor
+      player.role = role
       this.tokenToPlayer.set(token, player)
     }
 
@@ -133,6 +135,7 @@ export class RoomManager {
     userId: string,
     fullName: string,
     carColor: string,
+    role: UserRole,
     roomCode: string,
   ): Player {
     return {
@@ -143,6 +146,7 @@ export class RoomManager {
       socketId: null,
       car: { ...DEFAULT_CAR },
       roomCode,
+      role,
     }
   }
 }
@@ -153,6 +157,7 @@ function toPublicPlayer(player: Player): PublicPlayer {
     fullName: player.fullName,
     carColor: player.carColor,
     car: { ...player.car },
+    role: player.role,
   }
 }
 
